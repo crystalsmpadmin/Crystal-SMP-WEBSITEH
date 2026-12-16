@@ -7,12 +7,12 @@ Target: Paper 26.3, Java 25.
 **Maven**
 
     cd plugin
-    mvn package              # -> target/NovaVault-6.17.0.jar
+    mvn package              # -> target/NovaVault-6.23.0.jar
 
 **Gradle** (needs JDK 25; Gradle 9+)
 
     cd plugin
-    gradle build             # -> build/libs/NovaVault-6.17.0.jar
+    gradle build             # -> build/libs/NovaVault-6.23.0.jar
 
 Both fetch `paper-api` (any 26.3 build) from `https://repo.papermc.io/repository/maven-public/`.
 To pin a build, change `paper.api.version` in `pom.xml` or `paperApiVersion` in `gradle.properties`
@@ -51,6 +51,7 @@ To pin a build, change `paper.api.version` in `pom.xml` or `paperApiVersion` in 
 | `/tokens admin lb hide\|unhide\|ban\|unban <player>` | `novavault.admin.leaderboard` | op |
 | `/tokens admin test` | `novavault.admin` | op |
 | `/tokens admin addadmin <player>`, `removeadmin <player>`, `admins` | `novavault.admin.manage` | op |
+| `/tokens admin license [status\|check\|set <key>]` | `novavault.admin.manage` | op |
 | `/tokens admin webrank give <player> <rank>`, `remove <player> <rank>`, `list` | `novavault.admin.manage` | op |
 | `/tokens admin rank create <id> [display name]`, `update`, `delete <id>`, `list` | `novavault.admin.rank` | op |
 | `/tokens admin rank lp <id> <group\|none>`, `animate <id> on\|off`, `priority <id> <n>` | `novavault.admin.rank` | op |
@@ -103,7 +104,7 @@ Every admin change is written to the website's audit log with the in-game actor'
 
 ## Placeholders (PlaceholderAPI)
 
-`%novavault_balance%`, `%novavault_tokens%` (same number; use this one for AJLeaderboards, which rejects names with "top"), `%novavault_balance_formatted%`, `%novavault_playtime%`, `%novavault_rank%`, `%novavault_rank_colored%`, and the top list `%novavault_top_<1-25>_name%` / `%novavault_top_<1-25>_balance%` (`_value` is the same as `_balance`). The top list is fetched from the `top` API route in the background (`placeholders.top-refresh-seconds`, default 60) and read from memory. An unknown offline player answers an empty string for `balance`, so leaderboard plugins do not record a fake 0.
+`%novavault_balance%`, `%novavault_tokens%` (same number; use this one for AJLeaderboards, which rejects names with "top"), `%novavault_balance_formatted%`, `%novavault_playtime%`, `%novavault_rank%`, `%novavault_rank_colored%`, and the top list `%novavault_top_<1-25>_name%` / `%novavault_top_<1-25>_balance%` (`_value` is the same as `_balance`, `_skin` is the player's skin texture value for head/skin plugins, empty if unknown). Put a period after the number for a period top: `%novavault_top_<1-25>_<minutely|hourly|daily|weekly|monthly|yearly|alltime>_<name|balance|skin>%` (periods show what was earned since the period started, UTC; alltime is the current balance). The top list is fetched from the `top` API route in the background (`placeholders.top-refresh-seconds`, default 60) and read from memory. An unknown offline player answers an empty string for `balance`, so leaderboard plugins do not record a fake 0.
 
 Event placeholders: `%novavault_event_<id>_balance%` (also `%novavault_event_<id>_top%`, the same number), `_tokenname`, `_name`, `_active`, `_timeleft`, and `_top_<1-25>_name` / `_top_<1-25>_balance`. Data comes from the `eventsync` API route (one call for all online players), every `placeholders.event-refresh-seconds`.
 
@@ -130,3 +131,6 @@ The Paper plugin keeps only `api:` (url, server-name, secret) in its own `config
 ## Animated menus (experimental)
 
 `experimental.animated-menus.*` in the `novavault:` section of RealtotimAPI's config. **Off by default.** The maths lives in `core/MenuAnimation` (settings, `revealSteps(size, effect)`, `paneAt(frame, slot)`, `balanceMaterial(frame)`), tested without a server. The Paper class `MenuAnimator` applies it: it fills a window with panes, reveals the real content step by step with a repeating Bukkit task, then runs an idle task that recolours only slots that held a glass pane when the window was built. The task ends when the player no longer has that exact window (holder identity) open, goes offline, or `stop-after-seconds` passes. `ShopGui` and `VoteGui` ignore clicks while `Run.revealing()` is true. The confirm window never uses it. An exception in the animator falls back to a plain `openInventory`.
+
+## Shop packs (JSON)
+**Admin > Shop > Shop pack** exports the whole shop (categories and items) as JSON, lets you edit it, and imports it on another site. Format: `{"format":"novavault-shop","version":1,"categories":[{"name","description","iconMaterial","sortOrder","enabled","items":[{"name","description","price","type","iconMaterial","lore":[],"commands":[],"stockLimit","perPlayerLimit","sortOrder","enabled","rankName","eventSlug"}]}]}`. Tick **Check only** to see what an import would do without changing anything. Same-name categories are reused and same-name items are skipped, so importing twice is safe. Items that run server commands always arrive switched **off**; read the commands and switch them on yourself. Pictures are not part of a pack.

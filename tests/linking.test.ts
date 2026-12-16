@@ -112,13 +112,23 @@ describe("account linking via /rconfirmt", () => {
   it("verifies Premium accounts only on a Mojang-authenticated (online-mode) server", async () => {
     const reg = await register({ accountType: "PREMIUM" });
     const mcUuid = randomUUID();
-    await expect(confirmInGame(t.prisma, { mcUuid, username: reg.username, onlineMode: false, code: reg.linkCode }))
+    await expect(confirmInGame(t.prisma, { mcUuid, username: reg.username, onlineMode: false, code: reg.linkCode, premiumFallback: false }))
       .rejects.toMatchObject({ code: "FORBIDDEN" });
     expect((await t.prisma.user.findUniqueOrThrow({ where: { id: reg.user.id } })).status).toBe("PENDING_LINK");
     const ok = await confirmInGame(t.prisma, { mcUuid, username: reg.username, onlineMode: true, code: reg.linkCode });
     expect(ok).toMatchObject({ kind: "LINKED", accountType: "PREMIUM" });
     const linked = await t.prisma.minecraftAccount.findUniqueOrThrow({ where: { mcUuid } });
     expect(linked).toMatchObject({ accountType: "PREMIUM", onlineModeVerified: true });
+  });
+
+  it("links a Premium player on an offline-mode server as Offline (fallback) instead of locking them out", async () => {
+    const reg = await register({ accountType: "PREMIUM" });
+    const mcUuid = randomUUID();
+    const ok = await confirmInGame(t.prisma, { mcUuid, username: reg.username, onlineMode: false, code: reg.linkCode });
+    expect(ok).toMatchObject({ kind: "LINKED", accountType: "OFFLINE" });
+    expect((ok as { note?: string }).note).toContain("online-mode");
+    expect(await t.prisma.minecraftAccount.findUniqueOrThrow({ where: { mcUuid } })).toMatchObject({ accountType: "OFFLINE", onlineModeVerified: false });
+    expect(await t.prisma.user.findUniqueOrThrow({ where: { id: reg.user.id } })).toMatchObject({ status: "ACTIVE", accountType: "OFFLINE" });
   });
 
   it("rate limits code guessing per player", async () => {

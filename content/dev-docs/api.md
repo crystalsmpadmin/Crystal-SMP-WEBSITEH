@@ -42,6 +42,7 @@ The plugin keeps work for retry on network errors, 401, 429 and 5xx, and drops i
 | `rank` | action (create/update/delete/setcmd/list/give/remove/info), name, displayName, priority, animated, lpGroup, kind, commands, username, actorName | ranks; give/remove return the grant/revoke commands (with `{player}`/`{uuid}` filled in) for the plugin to run |
 | `lb` | action (hide/unhide/ban/unban), username, actorName | leaderboard moderation for one player |
 | `webrank` | action (give/remove/list), username, rank, actorName | give or take a website rank (the badge on profiles); `admin` = website admin |
+| `license` | action (status/check/set), key, actorName | show / re-check / set the website license key; the only route that works while unlicensed |
 | `webadmin` | action (add/remove/list), username, actorName | make a linked player a website admin, or remove them |
 | `admin` | action give/take/set, target, amount, idempotencyKey, actorName | in-game admin token change (audited) |
 

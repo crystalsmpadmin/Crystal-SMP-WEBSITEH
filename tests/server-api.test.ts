@@ -144,12 +144,24 @@ describe("leaderboard, history, shop", () => {
   });
 });
 
+describe("license route", () => {
+  it("shows the license state and refuses a malformed key without crashing", async () => {
+    const st = await call("license", { action: "status", actorName: "Admin" });
+    expect(st.data).toMatchObject({ licensed: false });
+    const bad = await call("license", { action: "set", key: "nope", actorName: "Admin" });
+    expect(bad.data).toMatchObject({ licensed: false, reason: "unknown_key" });
+    expect(await call("license", { action: "set", actorName: "Admin" })).toMatchObject({ status: 400 });
+  });
+});
+
 describe("account linking via the API", () => {
   it("confirms /rconfirmt codes and enforces the online-mode rule for Premium", async () => {
     const input = regInput({ accountType: "PREMIUM" });
     const reg = await registerUser(t.prisma, input, { ip: ip() });
     const mcUuid = randomUUID();
+    process.env.PREMIUM_FALLBACK = "off";
     const offline = await call("confirm", { mcUuid, username: input.minecraftUsername, onlineMode: false, code: reg.linkCode });
+    delete process.env.PREMIUM_FALLBACK;
     expect(offline).toMatchObject({ status: 403, error: { code: "FORBIDDEN" } });
     const ok = await call("confirm", { mcUuid, username: input.minecraftUsername, onlineMode: true, code: reg.linkCode });
     expect(ok.data).toMatchObject({ kind: "LINKED", accountType: "PREMIUM" });
