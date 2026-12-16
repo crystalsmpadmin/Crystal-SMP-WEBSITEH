@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { DbOrTx } from "../lib/db.ts";
 import { getSetting, setSetting } from "./settings.ts";
-import { LICENSE_PUBLIC_KEY, LICENSE_SERVER_URL } from "./license-config.ts";
+import { LICENSE_ENFORCED, LICENSE_PUBLIC_KEY, LICENSE_SERVER_URL } from "./license-config.ts";
 
 /**
  * A NovaVault site needs a license key. The key is checked against the vendor's license server; the server answers with a
@@ -144,6 +144,7 @@ async function evaluate(db: DbOrTx, opts: RefreshOpts): Promise<LicenseStatus> {
 
 /** The question every protected place asks. Remembered for 30 seconds unless the saved license data changed; never throws (a database problem counts as "not licensed"). */
 export async function getLicenseStatus(db: DbOrTx, opts: RefreshOpts = {}): Promise<LicenseStatus> {
+  if (!LICENSE_ENFORCED && Object.keys(opts).length === 0) return { licensed: true, configured: true, licensee: null, expires: null, validUntil: null, reason: null, hasKey: false };   // temporary bypass, see license-config.ts
   const useCache = !opts.now;
   let sig = "";
   if (useCache) {
