@@ -18,6 +18,6 @@ export async function verifyPassword(storedHash: string, password: string): Prom
 /** Verified against when a login names an unknown user, so response time doesn't reveal it. */
 let dummy: Promise<string> | undefined;
 export function dummyHash(): Promise<string> {
-  dummy ??= hashPassword("tokenstore-dummy-password-for-timing");
+  dummy ??= hashPassword("novavault-dummy-password-for-timing");
   return dummy;
 }

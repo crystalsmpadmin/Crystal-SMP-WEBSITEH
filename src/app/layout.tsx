@@ -9,7 +9,7 @@ import { COLOR_KEYS, COLOR_LABELS, type ThemeColors, listBuiltinOverrides, listC
 import { currentAuth, csrfToken } from "../web/session.ts";
 import { getDiscordUrl } from "../services/server-info.ts";
 import { BRANDING_DEFAULTS, getBranding } from "../services/branding.ts";
-import { getLicenseStatus, reasonText } from "../services/license.ts";
+import { getLicenseStatus, licenseRequired, reasonText } from "../services/license.ts";
 import { currentBoost } from "../services/extras.ts";
 import { MAINTENANCE_FALLBACK, buildMenu, getSiteConfig, menuPages } from "../services/site-config.ts";
 import { Rich } from "./Rich.tsx";
@@ -38,7 +38,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const path = (await headers()).get("x-pathname") ?? "/";
   // Without a valid license only the places an owner needs to fix it stay open.
   const openWithoutLicense = /^\/(admin|login|register|dev\/docs)(\/|$)/.test(path);
-  const blocked = !lic.licensed && !openWithoutLicense;
+  const required = licenseRequired();
+  const blocked = required && !lic.licensed && !openWithoutLicense;
   // Maintenance mode (Admin > Site settings > General): visitors only get the message; the sign-in page stays open for the admins.
   const maintenance = !!site?.general.maintenance;
   const inMaintenance = maintenance && !isAdmin && !/^\/login(\/|$)/.test(path);
@@ -119,7 +120,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <div className="border-b border-red-700 bg-red-950 px-4 py-2 text-center text-sm text-red-200">
             Maintenance mode is ON: visitors only see your message. <Link href="/admin/site/general" className="underline">Turn it off</Link>
           </div>)}
-        {!lic.licensed && isAdmin && (
+        {required && !lic.licensed && isAdmin && (
           <div className="border-b border-red-700 bg-red-950 px-4 py-2 text-center text-sm text-red-200">
             This site is not licensed: {reasonText(lic.reason)} <Link href="/admin/license" className="underline">Open Admin &gt; License</Link>
           </div>)}

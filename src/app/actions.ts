@@ -36,6 +36,7 @@ import { DEV_DOCS, deleteCustomDoc, saveCustomDoc, setPublicDocs } from "../serv
 import { deleteWebRank, giveWebRank, saveWebRank } from "../services/web-ranks.ts";
 import { buyItem, deleteItem, saveItem, setEquipped } from "../services/profile-shop.ts";
 import { installPack, parsePack, slugify } from "../services/template-pack.ts";
+import { importShopPack } from "../services/shop-pack.ts";
 import { COLOR_KEYS, deleteCustomTheme, resetBuiltinOverride, saveBuiltinOverride, listCustomThemes, mineCookie, mineFromCode, parseMine, saveCustomTheme } from "../services/themes.ts";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../services/catalog-admin.ts";
 import { createVouchers, deleteEvent, parseEventDate, redeemVoucher, saveEvent, setEventEnabled } from "../services/events.ts";
@@ -419,6 +420,28 @@ export async function applyTemplateAction(form: FormData) {
   } catch (e) { return fail(back, e); }
   revalidatePath("/", "layout");
   redirect(flashUrl(back, "ok", msg));
+}
+
+/** Shop packs: check or import the store (categories and items) from JSON text or a file. Items with commands arrive switched off. */
+export async function importShopPackAction(form: FormData) {
+  let ok = "";
+  try {
+    const ctx = requireAdmin(await guard(form));
+    const f = form.get("file");
+    let text = str(form, "pack");
+    if (f instanceof File && f.size > 0) {
+      if (f.size > 150_000) throw new AppError("VALIDATION", "That file is too big to be a shop pack");
+      text = await f.text();
+    }
+    const dry = form.get("check") === "on";
+    const r = await importShopPack(getPrisma(), text, actorOf(ctx), dry);
+    const more = (l: string[]) => (l.length ? ` ${l.slice(0, 3).join("; ")}${l.length > 3 ? ` (+${l.length - 3} more)` : ""}.` : "");
+    ok = `${dry ? "Check passed, nothing was changed: it would add" : "Added"} ${r.categoriesNew} categories and ${r.itemsNew} items.`
+      + (r.needReview.length ? ` ${r.needReview.length} item(s) with server commands ${dry ? "will arrive" : "arrived"} switched OFF so you can read the commands first:${more(r.needReview)}` : "")
+      + (r.itemsSkipped.length ? ` Skipped ${r.itemsSkipped.length}:${more(r.itemsSkipped)}` : "");
+  } catch (e) { return fail("/admin/shop", e); }
+  revalidatePath("/", "layout");
+  redirect(flashUrl("/admin/shop", "ok", ok.slice(0, 700)));
 }
 
 /** Template packs: install a pack (pasted text or an uploaded file), make a template by hand, or delete one of the admins' own. */

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { DbOrTx } from "../lib/db.ts";
 import { getSetting, setSetting } from "./settings.ts";
-import { LICENSE_PUBLIC_KEY, LICENSE_SERVER_URL } from "./license-config.ts";
+import { LICENSE_PUBLIC_KEY, LICENSE_REQUIRED, LICENSE_SERVER_URL } from "./license-config.ts";
 
 /**
  * A NovaVault site needs a license key. The key is checked against the vendor's license server; the server answers with a
@@ -30,9 +30,9 @@ export type LicenseStatus = {
 
 export type LicenseEnv = { url: string; publicKey: string };
 
-/** The vendor values. A test/dev override is allowed only when TOKENSTORE_LICENSE_DEV=1 is set on purpose. */
+/** The vendor values. A test/dev override is allowed only when NOVAVAULT_LICENSE_DEV=1 is set on purpose. */
 export function licenseEnv(env: NodeJS.ProcessEnv = process.env): LicenseEnv {
-  if (env.TOKENSTORE_LICENSE_DEV === "1" && env.TOKENSTORE_LICENSE_URL && env.TOKENSTORE_LICENSE_PUBKEY) return { url: env.TOKENSTORE_LICENSE_URL, publicKey: env.TOKENSTORE_LICENSE_PUBKEY };
+  if (env.NOVAVAULT_LICENSE_DEV === "1" && env.NOVAVAULT_LICENSE_URL && env.NOVAVAULT_LICENSE_PUBKEY) return { url: env.NOVAVAULT_LICENSE_URL, publicKey: env.NOVAVAULT_LICENSE_PUBKEY };
   return { url: LICENSE_SERVER_URL, publicKey: LICENSE_PUBLIC_KEY };
 }
 
@@ -53,7 +53,7 @@ export function checkToken(t: { payload: string; sig: string }, publicKeyB64: st
   if (!good) return { ok: false, reason: "bad_signature" };
   let p: Payload;
   try { p = JSON.parse(t.payload) as Payload; } catch { return { ok: false, reason: "bad_signature" }; }
-  if (p.product !== "tokenstore" || p.instance !== instance) return { ok: false, reason: "wrong_site" };
+  if (p.product !== "novavault" || p.instance !== instance) return { ok: false, reason: "wrong_site" };
   if (p.expires && new Date(p.expires) <= now) return { ok: false, reason: "expired" };
   if (new Date(p.validUntil) <= now) return { ok: false, reason: "stale" };
   return { ok: true, p };
@@ -68,7 +68,7 @@ async function instanceId(db: DbOrTx): Promise<string> {
 }
 
 export async function currentKey(db: DbOrTx, env: NodeJS.ProcessEnv = process.env): Promise<string> {
-  return ((await getSetting(db, K.key)) ?? env.TOKENSTORE_LICENSE_KEY ?? "").trim().toUpperCase();
+  return ((await getSetting(db, K.key)) ?? env.NOVAVAULT_LICENSE_KEY ?? "").trim().toUpperCase();
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -185,4 +185,12 @@ export async function activateLicenseKey(db: DbOrTx, key: string, opts: RefreshO
   const why = await refreshLicense(db, opts);
   resetLicenseCache();
   return why;
+}
+
+/** Must this site have a valid license to run? Config default is in license-config.ts; NOVAVAULT_LICENSE_REQUIRED=1/0 overrides it. */
+export function licenseRequired(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = (env.NOVAVAULT_LICENSE_REQUIRED ?? "").trim().toLowerCase();
+  if (["1", "true", "yes", "on", "required"].includes(v)) return true;
+  if (["0", "false", "no", "off", "optional"].includes(v)) return false;
+  return LICENSE_REQUIRED;
 }

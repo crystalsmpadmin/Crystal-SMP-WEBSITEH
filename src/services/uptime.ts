@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { serverSecret } from "../lib/server-secret.ts";
 import type { Db } from "../lib/db.ts";
 import { DEFAULT_JAVA_PORT, parseAddress, pingBedrock, pingJava, type ServerInfo } from "./server-info.ts";
 
@@ -20,7 +21,7 @@ export async function recordCheck(db: Db, c: CheckInput): Promise<void> {
 
 // ---------------------------------------------------------------------- probe address (for UptimeRobot and similar)
 export function probeToken(): string | null {
-  const secret = process.env.TOKENSTORE_SERVER_SECRET;
+  const secret = serverSecret();
   if (!secret || secret.length < 16) return null;
   return createHmac("sha256", secret).update("uptime-probe-v1").digest("hex").slice(0, 32);
 }

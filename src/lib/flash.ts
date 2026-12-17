@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { serverSecret } from "./server-secret.ts";
 
 /**
  * Banner messages that the site itself puts in the address after an action ("?ok=Saved&ts=...&sig=...").
  * The signature covers the kind, the time and the text, so nobody can type or edit a message in a link, and a link
- * stops showing its message after 10 minutes. Without TOKENSTORE_SERVER_SECRET no message is ever signed or shown.
+ * stops showing its message after 10 minutes. Without NOVAVAULT_SERVER_SECRET no message is ever signed or shown.
  */
 export const FLASH_MAX = 500;
 const MAX_AGE_MS = 10 * 60 * 1000;
@@ -11,7 +12,7 @@ const MAX_AGE_MS = 10 * 60 * 1000;
 const clean = (m: string): string => m.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, " ").replace(/\s+/g, " ").trim().slice(0, FLASH_MAX);
 
 function sign(kind: string, ts: string, msg: string): string | null {
-  const secret = process.env.TOKENSTORE_SERVER_SECRET;
+  const secret = serverSecret();
   if (!secret || secret.length < 16) return null;
   return createHmac("sha256", secret).update(`flash-v1|${kind}|${ts}|${msg}`).digest("hex");
 }

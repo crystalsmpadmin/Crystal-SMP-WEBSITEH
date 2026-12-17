@@ -6,7 +6,7 @@ import { normalizeUuid } from "./accounts.ts";
 import { isValidMcUsername } from "./accounts.ts";
 
 export type ConfirmOutcome =
-  | { kind: "LINKED"; displayName: string; accountType: "PREMIUM" | "OFFLINE" }
+  | { kind: "LINKED"; displayName: string; accountType: "PREMIUM" | "OFFLINE"; note?: string }
   | { kind: "RESET_CONFIRMED"; displayName: string };
 
 const INVALID = "That code is invalid or has expired";
@@ -22,7 +22,7 @@ const INVALID = "That code is invalid or has expired";
  */
 export async function confirmInGame(
   db: Db,
-  p: { mcUuid: string; username: string; onlineMode: boolean; code: string; now?: Date },
+  p: { mcUuid: string; username: string; onlineMode: boolean; code: string; now?: Date; premiumFallback?: boolean },
 ): Promise<ConfirmOutcome> {
   const now = p.now ?? new Date();
   const mcUuid = normalizeUuid(p.mcUuid);
@@ -44,11 +44,19 @@ export async function confirmInGame(
       if (user.minecraftUsernameLower !== p.username.toLowerCase()) {
         throw new AppError("FORBIDDEN", `This code was created for the username ${user.minecraftUsername}, not ${p.username}`);
       }
-      if (user.accountType === "PREMIUM" && !p.onlineMode) {
-        throw new AppError(
-          "FORBIDDEN",
-          "Premium accounts can only be verified on a server that authenticates players with Mojang (online-mode). Register as Offline, or use an online-mode server.",
-        );
+      // A Premium (paid) player on an offline-mode server cannot be proven with Mojang. Instead of locking them out they are linked
+      // as Offline (same one-time code, the name is still tied to the account); set PREMIUM_FALLBACK=off to refuse them instead.
+      let accountType = user.accountType;
+      let note: string | undefined;
+      if (accountType === "PREMIUM" && !p.onlineMode) {
+        if (!(p.premiumFallback ?? process.env.PREMIUM_FALLBACK !== "off")) {
+          throw new AppError(
+            "FORBIDDEN",
+            "Premium accounts can only be verified on a server that authenticates players with Mojang (online-mode). Register as Offline, or use an online-mode server.",
+          );
+        }
+        accountType = "OFFLINE";
+        note = "This server is not in online-mode, so your Premium account could not be verified with Mojang. You were linked as an Offline account instead; everything else works the same.";
       }
       const account = await tx.minecraftAccount.upsert({
         where: { mcUuid },
@@ -60,11 +68,11 @@ export async function confirmInGame(
       }
       await tx.minecraftAccount.update({
         where: { id: account.id },
-        data: { userId: user.id, accountType: user.accountType, onlineModeVerified: p.onlineMode, linkedAt: now },
+        data: { userId: user.id, accountType, onlineModeVerified: p.onlineMode, linkedAt: now },
       });
-      await tx.user.update({ where: { id: user.id }, data: { status: "ACTIVE", linkDeadline: null } });
+      await tx.user.update({ where: { id: user.id }, data: { status: "ACTIVE", linkDeadline: null, accountType } });
       await tx.linkCode.deleteMany({ where: { userId: user.id, purpose: "LINK" } });
-      return { kind: "LINKED", displayName: user.displayName, accountType: user.accountType };
+      return { kind: "LINKED", displayName: user.displayName, accountType, ...(note ? { note } : {}) };
     }
 
     // RESET: must be the very Minecraft account that is linked to this website account.

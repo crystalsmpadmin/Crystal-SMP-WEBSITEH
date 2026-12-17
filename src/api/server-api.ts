@@ -1,3 +1,4 @@
+import { TOP_PERIODS, topForPeriod } from "../services/top-period.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Db } from "../lib/db.ts";
@@ -11,6 +12,7 @@ import { confirmInGame } from "../services/linking.ts";
 import { recordPlaytime } from "../services/playtime.ts";
 import { getVoteConfig, getVoteMode, listVoteSites, recordVote, WEBSITE_SERVICE } from "../services/votes.ts";
 import { createRank, deleteRank, grantRank, listRanks, ranksOf, revokeRank, setRankCommands, updateRank } from "../services/ranks.ts";
+import { activateLicenseKey, getLicenseStatus, reasonText, refreshLicense, resetLicenseCache } from "../services/license.ts";
 import { listWebAdmins, setWebAdmin } from "../services/web-admins.ts";
 import { giveWebRank, listWebRanks } from "../services/web-ranks.ts";
 import { createPurchase } from "../services/purchases.ts";
@@ -34,7 +36,7 @@ import { getShopStatus } from "../services/shop-status.ts";
  * signed request (see lib/server-auth.ts). Framework independent: it takes a standard
  * Request and returns a standard Response, so the Next.js route is a one-liner:
  *
- *   export const POST = (req: Request) => handleServerApi(getPrisma(), req, { secret: process.env.TOKENSTORE_SERVER_SECRET! });
+ *   export const POST = (req: Request) => handleServerApi(getPrisma(), req, { secret: process.env.NOVAVAULT_SERVER_SECRET! });
  */
 
 export interface ServerApiOptions {
@@ -96,7 +98,7 @@ export const schemas = {
   skin: z.object({ mcUuid: z.string().min(32).max(36), textures: z.string().max(6000).optional() }),
   heartbeat: z.object({ players: z.number().int().min(0).max(100000), maxPlayers: z.number().int().min(0).max(100000), tps: z.number().min(0).max(1000).optional(), role: z.enum(["main", "backup"]).optional() }),
   balances: z.object({ limit: z.number().int().min(1).max(10000).default(5000) }),
-  top: z.object({ limit: z.number().int().min(1).max(50).default(10) }),
+  top: z.object({ limit: z.number().int().min(1).max(50).default(10), period: z.enum(TOP_PERIODS).default("alltime") }),
   history: z.object({ mcUuid: uuidStr, limit: z.number().int().min(1).max(50).default(10) }),
   confirm: z.object({ mcUuid: uuidStr, username: mcName, onlineMode: z.boolean(), code: z.string().max(64) }),
   "rewards/claim": z.object({
@@ -132,6 +134,11 @@ export const schemas = {
     kind: z.enum(["grant", "revoke"]).optional(),
     commands: z.array(z.string().max(300)).max(10).optional(),
     username: mcName.optional(),
+    actorName: z.string().min(1).max(32),
+  }),
+  license: z.object({
+    action: z.enum(["status", "set", "check"]),
+    key: z.string().max(40).optional(),
     actorName: z.string().min(1).max(32),
   }),
   webadmin: z.object({
@@ -302,7 +309,13 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
     }
   },
 
-  async top(c, b) { return { rows: await leaderboard(c.db, b.limit) }; },
+  async top(c, b) {
+    if (b.period === "alltime") {
+      // same answer as before, plus the player uuid for the skin placeholders
+      return { rows: await topForPeriod(c.db, b.limit, "alltime") };
+    }
+    return { rows: await topForPeriod(c.db, b.limit, b.period) };
+  },
 
   async history(c, b) {
     const account = await findAccountByUuid(c.db, normalizeUuid(b.mcUuid));
@@ -393,6 +406,20 @@ const handlers: { [R in Route]: (c: Ctx, body: z.output<(typeof schemas)[R]>) =>
         return { username: account.username, mcUuid: account.mcUuid, had: r.had, commands: subst(r.commands, account.username, account.mcUuid) };
       }
     }
+  },
+
+  async license(c, b) {
+    let why: string | null = null;
+    if (b.action === "set") {
+      if (!b.key) throw new AppError("VALIDATION", "Missing license key");
+      why = await activateLicenseKey(c.db, b.key);
+      resetLicenseCache();
+    } else if (b.action === "check") {
+      why = await refreshLicense(c.db);
+      resetLicenseCache();
+    }
+    const st = await getLicenseStatus(c.db);
+    return { licensed: st.licensed, licensee: st.licensee, expires: st.expires, hasKey: st.hasKey, reason: st.licensed ? null : (why ?? st.reason), text: st.licensed ? "" : reasonText(why ?? st.reason) };
   },
 
   async webadmin(c, b) {

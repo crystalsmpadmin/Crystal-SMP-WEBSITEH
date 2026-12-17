@@ -1,4 +1,5 @@
 import { getPrisma } from "../../../lib/db.ts";
+import { serverSecret } from "../../../lib/server-secret.ts";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET(): Promise<Response> {
   const checks = {
     databaseUrlSet: Boolean(process.env.DATABASE_URL),
-    serverSecretSet: (process.env.TOKENSTORE_SERVER_SECRET ?? "").length >= 32,
+    serverSecretSet: serverSecret().length >= 32,
     database: "unknown" as string,
   };
   try {

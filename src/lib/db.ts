@@ -10,16 +10,16 @@ export function createPrisma(connectionString: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
-const globalForPrisma = globalThis as unknown as { __tokenstorePrisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as { __novavaultPrisma?: PrismaClient };
 
 /** Process-wide client (survives Next.js hot reloads in development). */
 export function getPrisma(): PrismaClient {
-  if (!globalForPrisma.__tokenstorePrisma) {
+  if (!globalForPrisma.__novavaultPrisma) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    globalForPrisma.__tokenstorePrisma = createPrisma(url);
+    globalForPrisma.__novavaultPrisma = createPrisma(url);
   }
-  return globalForPrisma.__tokenstorePrisma;
+  return globalForPrisma.__novavaultPrisma;
 }
 
 /** True when a Prisma error is a unique-constraint violation. */

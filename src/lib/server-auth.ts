@@ -45,7 +45,7 @@ const deny = (why: string): never => {
 
 export function assertSecretStrength(secret: string | undefined): string {
   if (!secret || secret.length < MIN_SECRET_LENGTH) {
-    throw new Error(`TOKENSTORE_SERVER_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters`);
+    throw new Error(`NOVAVAULT_SERVER_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters`);
   }
   return secret;
 }
@@ -55,6 +55,7 @@ export async function verifyServerRequest(
   db: Db,
   p: { secret: string; method: string; path: string; headers: SignedHeaders; body: string | Uint8Array; now?: Date },
 ): Promise<ServerInstance> {
+  if (!p.secret) return deny("the website has no NOVAVAULT_SERVER_SECRET set (in Vercel: Settings > Environment Variables, then Redeploy)");
   const now = p.now ?? new Date();
   const { serverName, timestamp, nonce, signature } = p.headers;
   if (!serverName || !timestamp || !nonce || !signature) return deny("missing headers");

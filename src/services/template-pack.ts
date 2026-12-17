@@ -10,7 +10,7 @@ import { checkTemplateFields, saveCustomTemplate, allTemplates, listCustomTempla
  * and one animation picked from a fixed list). Packs are plain data. They never contain CSS text, scripts, links or images,
  * so installing a pack someone else made can change how the site looks and reads, and nothing else.
  */
-export const PACK_FORMAT = "tokenstore-template";
+export const PACK_FORMAT = "novavault-template";
 export const PACK_VERSION = 1;
 export const MAX_PACK_CHARS = 30_000;
 

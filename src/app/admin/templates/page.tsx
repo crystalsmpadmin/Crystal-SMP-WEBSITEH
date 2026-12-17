@@ -62,11 +62,11 @@ export default async function AdminTemplates({ searchParams }: { searchParams: P
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Import a template pack</h2>
-        <p className="text-sm text-zinc-400">A pack is one small file (<code>.tokenstore-template.json</code>) with the home page wording and, if the maker added one, a theme. Packs are plain data only: no scripts, links or pictures, so installing one cannot do anything except change how your site reads and looks. Nothing you already have is replaced.</p>
+        <p className="text-sm text-zinc-400">A pack is one small file (<code>.novavault-template.json</code>) with the home page wording and, if the maker added one, a theme. Packs are plain data only: no scripts, links or pictures, so installing one cannot do anything except change how your site reads and looks. Nothing you already have is replaced.</p>
         <form action={installPackAction} encType="multipart/form-data" className="space-y-3">
           <input type="hidden" name="_csrf" value={csrf} />
           <div><label className="label" htmlFor="packFile">Pack file</label><input id="packFile" name="file" type="file" accept=".json,application/json" className="input" /></div>
-          <div><label className="label" htmlFor="packText">…or paste the pack text</label><textarea id="packText" name="pack" rows={4} className="input font-mono text-xs" placeholder='{"format":"tokenstore-template", ...}' /></div>
+          <div><label className="label" htmlFor="packText">…or paste the pack text</label><textarea id="packText" name="pack" rows={4} className="input font-mono text-xs" placeholder='{"format":"novavault-template", ...}' /></div>
           <button className="btn">Install pack</button>
         </form>
       </section>
@@ -101,7 +101,7 @@ export default async function AdminTemplates({ searchParams }: { searchParams: P
             <summary className="flex cursor-pointer flex-wrap items-center gap-3"><b>{t.label}</b><span className="font-mono text-xs text-zinc-500">{t.id}</span>{t.id === active.id && <span className="text-xs text-amber-400">in use</span>}</summary>
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <a className="btn" href={dl(t.id, t.label).split("#")[0]} download={`${slugify(t.label)}.tokenstore-template.json`}>Download pack</a>
+                <a className="btn" href={dl(t.id, t.label).split("#")[0]} download={`${slugify(t.label)}.novavault-template.json`}>Download pack</a>
                 <CopyButton text={packs.get(t.id)!} />
               </div>
               <textarea readOnly rows={5} className="input font-mono text-xs" defaultValue={packs.get(t.id)} aria-label={`Pack text for ${t.label}`} />

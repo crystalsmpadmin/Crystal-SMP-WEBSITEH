@@ -90,7 +90,7 @@ export default async function AdminUptime({ searchParams }: { searchParams: Prom
           <>
             <p className="text-sm text-zinc-400">This website cannot run a timer by itself. To watch the public address around the clock, make a free monitor at UptimeRobot or cron-job.org that opens this address every 1 to 5 minutes. Keep it secret: anyone with it can trigger a check (never more than one every 20 seconds).</p>
             <p className="flex flex-wrap items-center gap-2 break-all"><code className="text-xs text-amber-400">{probeUrl}</code><CopyButton text={probeUrl} /></p>
-          </>) : <p className="text-sm text-red-400">TOKENSTORE_SERVER_SECRET is not set on this website, so the check address cannot be made.</p>}
+          </>) : <p className="text-sm text-red-400">NOVAVAULT_SERVER_SECRET is not set on this website, so the check address cannot be made.</p>}
         <p className="text-xs text-zinc-500">Records are kept for 35 days. Times are UTC.</p>
       </section>
     </div>
