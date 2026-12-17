@@ -4,8 +4,7 @@ import { csrfToken, currentAuth } from "../../../web/session.ts";
 import { listShopForAdmin } from "../../../services/catalog-admin.ts";
 import { deleteCategoryAction, deleteProductAction, saveCategoryAction, saveProductAction } from "../../actions.ts";
 import { getShopStatus } from "../../../services/shop-status.ts";
-import { importShopPackAction, saveShopStatusAction } from "../../actions.ts";
-import { SHOP_PACK_EXAMPLE, buildShopPack, shopPackToText } from "../../../services/shop-pack.ts";
+import { saveShopStatusAction } from "../../actions.ts";
 import { AdminNav } from "../AdminNav.tsx";
 import { Notice } from "../../Notice.tsx";
 import { Rich } from "../../Rich.tsx";
@@ -51,7 +50,6 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
   const cats = await listShopForAdmin(getPrisma());
   const status = await getShopStatus(getPrisma());
   const hidden = <input type="hidden" name="_csrf" value={csrf} />;
-  const packText = shopPackToText(cats.length ? await buildShopPack(getPrisma()) : SHOP_PACK_EXAMPLE);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Admin</h1>
@@ -65,17 +63,6 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
           <div><label className="label">Status</label><select name="closed" defaultValue={status.closed ? "1" : "0"} className="input"><option value="0">Open</option><option value="1">Closed</option></select></div>
           <div className="sm:col-span-2"><label className="label">Message shown to players (plain text, up to 200 characters)</label><input name="message" defaultValue={status.message} className="input" maxLength={200} /></div>
           <div><button className="btn">Save</button></div>
-        </form>
-      </section>
-      <section className="card space-y-3">
-        <h2 className="font-semibold">Shop pack (JSON): export, edit, check, import</h2>
-        <p className="text-sm text-zinc-400">The box holds your whole shop as JSON ({cats.length ? "your current shop" : "an example, because the shop is empty"}). Edit it, copy it to another site, or paste someone else&apos;s. <b>Check only</b> reads it and tells you what it would add without changing anything. Existing categories and items with the same name are left alone, so importing twice is safe. Pictures are not included. <b>Items that run server commands always arrive switched OFF</b>: read the commands, then switch them on.</p>
-        <p className="text-sm"><a className="underline" download="novavault-shop.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(packText)}`}>Download this as novavault-shop.json</a></p>
-        <form action={importShopPackAction} encType="multipart/form-data" className="space-y-3">{hidden}
-          <div><label className="label" htmlFor="shopPackText">Pack text</label><textarea id="shopPackText" name="pack" rows={10} defaultValue={packText} className="input font-mono text-xs" spellCheck={false} /></div>
-          <div><label className="label" htmlFor="shopPackFile">…or choose a pack file (used instead of the text)</label><input id="shopPackFile" name="file" type="file" accept=".json,application/json" className="input" /></div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="check" defaultChecked /> Check only (change nothing)</label>
-          <button className="btn">Check / import</button>
         </form>
       </section>
       <section className="card">

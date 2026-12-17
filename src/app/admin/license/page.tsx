@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getPrisma } from "../../../lib/db.ts";
 import { csrfToken, currentAuth } from "../../../web/session.ts";
-import { K, getLicenseStatus, reasonText, licenseRequired } from "../../../services/license.ts";
+import { K, getLicenseStatus, reasonText } from "../../../services/license.ts";
 import { getSetting } from "../../../services/settings.ts";
 import { saveLicenseAction } from "../../actions.ts";
 import { AdminNav } from "../AdminNav.tsx";
@@ -24,8 +24,7 @@ export default async function AdminLicense({ searchParams }: { searchParams: Pro
       <AdminNav current="license" />
       <Notice error={e} ok={ok} />
       <div className="card space-y-1 text-sm">
-        <p className="text-base font-semibold">{st.licensed ? "✅ Licensed" : licenseRequired() ? "❌ Not licensed" : "ℹ️ No license (optional on this site)"}</p>
-        {!licenseRequired() && !st.licensed && <p className="text-zinc-400">A license is optional here, so everything works without one. You can still add a key below.</p>}
+        <p className="text-base font-semibold">{st.licensed ? "✅ Licensed" : "❌ Not licensed"}</p>
         {st.licensed ? (
           <>
             <p>Licensed to: <b>{st.licensee}</b></p>
@@ -39,7 +38,7 @@ export default async function AdminLicense({ searchParams }: { searchParams: Pro
         <input type="hidden" name="_csrf" value={csrf} />
         <div><label className="label" htmlFor="key">License key</label>
           <input id="key" name="key" className="input font-mono" placeholder="TSL-XXXX-XXXX-XXXX-XXXX" maxLength={40} autoComplete="off" />
-          <p className="mt-1 text-xs text-zinc-500">Leave it empty and press the button to check the saved key again. You can also set the key as NOVAVAULT_LICENSE_KEY in the website&apos;s environment settings.</p></div>
+          <p className="mt-1 text-xs text-zinc-500">Leave it empty and press the button to check the saved key again. You can also set the key as TOKENSTORE_LICENSE_KEY in the website&apos;s environment settings.</p></div>
         <button className="btn">Save and check</button>
       </form>
     </div>
